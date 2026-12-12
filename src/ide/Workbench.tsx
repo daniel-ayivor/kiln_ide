@@ -12,6 +12,8 @@ import { TopBar, StatusBar, CommandPalette, ConfirmDialog } from "./components/C
 import { ContextMenuLayer, Resizer } from "./components/common";
 import { AccountProvider } from "./auth";
 import { ChatPanel } from "./components/ChatPanel";
+import { UpdatesProvider } from "./updates";
+import { UpdatePrompt } from "./components/UpdatePrompt";
 
 function useShortcuts() {
   const ide = useIde();
@@ -109,6 +111,7 @@ function Shell() {
       <CommandPalette />
       <ContextMenuLayer />
       <ConfirmDialog />
+      <UpdatePrompt />
     </div>
   );
 }
@@ -118,7 +121,7 @@ export function Workbench() {
     <IdeProvider>
       <TooltipProvider>
         <AccountProvider>
-          <Shell />
+          <UpdatesProvider><Shell /></UpdatesProvider>
         </AccountProvider>
       </TooltipProvider>
     </IdeProvider>

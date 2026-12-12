@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Search, GitBranch, CircleX, TriangleAlert, Bell, Bug, Check, Minus, Square, X, PanelLeft, PanelBottom } from "lucide-react";
+import { Search, GitBranch, CircleX, TriangleAlert, Bell, Bug, Check, Minus, Square, X, PanelLeft, PanelBottom, Download } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useUpdates } from "../updates";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,6 +32,7 @@ import kilnLogo from "@/assets/Neon Orange Geometric K Logo.png";
 
 export function TopBar() {
   const ide = useIde();
+  const updates = useUpdates();
   const cmds = getCommands(ide);
   const by = (id: string) => cmds.find((c) => c.id === id)!;
   const menus: Record<string, (string | null)[]> = {
@@ -43,7 +46,7 @@ export function TopBar() {
     Help: ["help.welcome", "view.commandPalette", "help.docs", "help.tips", null, "help.shortcuts", null, "help.issue", "help.updates", null, "help.about"],
   };
   return (
-    <header className="grid h-9 shrink-0 select-none grid-cols-[1fr_minmax(0,480px)_1fr] items-center gap-2 border-b bg-ide-titlebar px-2">
+    <header className="grid h-9 shrink-0 select-none grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-b bg-ide-titlebar px-2">
       <div className="flex min-w-0 items-center gap-1">
         <img src={kilnLogo} alt="Kiln" className="mr-1 h-5 w-5 shrink-0" />
         <div className="hidden min-w-0 items-center lg:flex">
@@ -77,6 +80,11 @@ export function TopBar() {
         <span className="truncate">kiln-starter</span>
       </button>
       <div className="flex items-center justify-end gap-0.5">
+        {updates.available && (
+          <Button size="sm" variant="ghost" className="mr-1 h-6 gap-1 px-1.5 text-xs text-primary" title={`Kiln ${updates.state.release?.version} is available`} aria-label="Update available" onClick={() => updates.setPromptOpen(true)}>
+            <Download className="h-3.5 w-3.5" /><span className="hidden sm:inline">Update</span>
+          </Button>
+        )}
         <button title="Toggle Sidebar (Ctrl+B)" className={cn("ide-icon-btn h-6 w-6", ide.sidebarOpen && "text-foreground")} onClick={() => ide.setSidebarOpen((o) => !o)}>
           <PanelLeft className="h-4 w-4" />
         </button>

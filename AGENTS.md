@@ -14,3 +14,6 @@
 - Account controls use Cloud Auth and its managed social broker; workspace identity must reflect the active session.
 - Workbench and Monaco themes share global semantic CSS tokens, with the resolved system preference supplied by the IDE state.
 - All OS access (workspace files, terminal) goes through getPlatform() in src/ide/platform; components never import mockFs for I/O. Why: an Electron preload can inject window.kilnBridge without UI rewrites.
+- Release checks share package version/publish configuration and one UpdatesProvider; Electron exposes checks and fixed release navigation through getPlatform().updates. Why: the navbar, prompt, and Updates page must agree without exposing arbitrary external-navigation IPC.
+- The default dev command runs only Vite; dev:desktop starts Vite and Electron together. Why: the hosted preview cannot launch a desktop window.
+- Never bake private API keys into distributable Electron bundles; read locally configured keys at runtime. Why: users can extract secrets from installers.

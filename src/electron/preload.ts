@@ -1,10 +1,22 @@
 
 
 import { contextBridge, ipcRenderer } from 'electron';
+import type { UpdateState } from '../ide/platform/releases';
 
 contextBridge.exposeInMainWorld('kilnBridge', {
   kind: 'electron',
   capabilities: { realFileSystem: true, realTerminal: true, windowControls: true },
+
+  updates: {
+    getState: () => ipcRenderer.invoke('kiln:getUpdateState'),
+    check: () => ipcRenderer.invoke('kiln:checkUpdates'),
+    openRelease: () => ipcRenderer.invoke('kiln:openRelease'),
+    onChange: (cb: (state: UpdateState) => void) => {
+      const listener = (_event: unknown, state: UpdateState) => cb(state);
+      ipcRenderer.on('kiln:updateChanged', listener);
+      return () => ipcRenderer.removeListener('kiln:updateChanged', listener);
+    },
+  },
 
   fs: {
     loadWorkspace: () => ipcRenderer.invoke('kiln:loadWorkspace'),

@@ -188,7 +188,6 @@ export function getCommands(ide: Ide): Command[] {
     { id: "help.shortcuts", label: "Help: Keyboard Shortcuts Reference", shortcut: "Ctrl+K Ctrl+R", run: () => ide.setPalette("commands") },
     { id: "help.tips", label: "Help: Tips and Tricks", run: demo("Tip: Ctrl+I asks Kiln about selected code") },
     { id: "help.issue", label: "Help: Report Issue", run: demo("Thanks — issue report drafted") },
-    { id: "help.updates", label: "Help: Check for Updates…", run: demo("Kiln is up to date") },
     { id: "help.about", label: "Help: About", run: demo("Kiln 1.0 — desktop build") },
   ];
 

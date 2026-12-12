@@ -1,4 +1,5 @@
 import type { FsNode } from "../types";
+import type { KilnUpdates } from "./releases";
 
 /**
  * Platform seam — every OS capability the workbench needs goes through these
@@ -71,6 +72,8 @@ export interface KilnPlatform {
   };
   fs: KilnFileSystem;
   shell: KilnShell;
+  /** Release checks and safe external navigation supplied by Electron. */
+  updates?: KilnUpdates;
   /** Native window controls. Absent in the browser; the Electron bridge provides it. */
   window?: KilnWindowControls;
 }

@@ -99,9 +99,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col w-full h-full overflow-hidden">
-      {children}
-    </div>
+    <html lang="en">
+      <head><HeadContent /></head>
+      <body className="min-h-screen bg-background text-foreground flex flex-col w-full h-full overflow-hidden">
+        {children}
+        <Scripts />
+      </body>
+    </html>
   );
 }
 
