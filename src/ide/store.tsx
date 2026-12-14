@@ -9,6 +9,7 @@ import {
 } from "react";
 import { pathOf } from "./mockFs";
 import { getPlatform } from "./platform";
+import { applyCodeProposal, type CodeProposal } from "./code-proposals";
 import type {
   EditorGroup,
   FsNode,
@@ -214,6 +215,10 @@ function useIdeState() {
     setNodes((n) => (n[id] ? { ...n, [id]: { ...n[id], content } } : n));
   }, []);
 
+  const acceptCodeProposal = useCallback((proposal: CodeProposal) => {
+    setNodes((n) => applyCodeProposal(n, proposal));
+  }, []);
+
   const save = useCallback(
     (id?: string | null) => {
       const target = id ?? groups[activeGroup]?.active;
@@ -396,7 +401,7 @@ function useIdeState() {
     setSettings, palette, setPalette, cursor, setCursor, problems, setProblems, output, log,
     menu, setMenu, renaming, setRenaming, reveal, setReveal, debugging, setDebugging, confirm,
     setConfirm, branch, dirty, selection, setSelection, chatOpen, setChatOpen, chatDraft, setChatDraft, chatThreads, setChatThreads, changes, committed,
-    openFile, closeTab, closeOthers, closeAll, splitRight, updateContent, save, saveAll,
+    openFile, closeTab, closeOthers, closeAll, splitRight, updateContent, acceptCodeProposal, save, saveAll,
     createNode, renameNode, deleteNode, commit, toggleFolder, showView, showPanel, openFolder,
   };
 }

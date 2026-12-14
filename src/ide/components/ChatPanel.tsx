@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
-import { Plus, X, Trash2, Copy, FileCode2, MessageSquare, Check, Settings } from "lucide-react";
+import { Plus, X, Trash2, Copy, FileCode2, MessageSquare, Check, Settings, GitCompare } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Conversation, ConversationContent, ConversationScrollButton } from "@/components/ai-elements/conversation";
 import { Message, MessageContent, MessageResponse, MessageActions, MessageAction } from "@/components/ai-elements/message";
 import { PromptInput, PromptInputTextarea, PromptInputFooter, PromptInputSubmit } from "@/components/ai-elements/prompt-input";
 import { Reasoning, ReasoningTrigger, ReasoningContent } from "@/components/ai-elements/reasoning";
 import { useIde } from "../store";
+import { demoEdit, extractCodeBlocks, type CodeProposal } from "../code-proposals";
+import { CodeReviewDialog } from "./CodeReviewDialog";
 import agentLogo from "@/assets/kiln-agent.png";
 
 type Snippet = { file: string; language: string; code: string };
@@ -242,7 +245,14 @@ function ChatWindow({ id, initialMessages, onMessages }: { id: string; initialMe
   const [text, setText] = useState("");
   const [snippet, setSnippet] = useState<Snippet | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
+  const [proposal, setProposal] = useState<CodeProposal | null>(null);
   const snippetRef = useRef<Snippet | null>(null);
+  const activeTab = ide.groups[ide.activeGroup]?.active;
+  const targetFile = activeTab && ide.nodes[activeTab]?.type === "file" ? ide.nodes[activeTab] : null;
+  const review = (modified: string, source: string) => {
+    if (!targetFile) return;
+    setProposal({ fileId: targetFile.id, original: targetFile.content ?? "", modified, source });
+  };
 
   const transport = useMemo(
     () =>
@@ -311,6 +321,13 @@ function ChatWindow({ id, initialMessages, onMessages }: { id: string; initialMe
               </MessageContent>
               {message.role === "assistant" && (
                 <MessageActions>
+                  {!(busy && message.id === messages.at(-1)?.id) && extractCodeBlocks(message.parts.filter((p) => p.type === "text").map((p) => p.text).join("\n")).map((code, index) => (
+                    <Button key={index} type="button" size="sm" variant="outline" className="h-7 gap-1 text-[11px]" disabled={!targetFile}
+                      title={targetFile ? undefined : "Open a file to review this change"}
+                      onClick={() => review(code, `Chat reply · code block ${index + 1}`)}>
+                      <GitCompare className="size-3" /> Review code block {index + 1}{targetFile ? ` for ${targetFile.name}` : ""}
+                    </Button>
+                  ))}
                   <MessageAction
                     tooltip="Copy reply"
                     onClick={async () => {
@@ -381,6 +398,18 @@ function ChatWindow({ id, initialMessages, onMessages }: { id: string; initialMe
               size="sm"
               variant="ghost"
               className="h-7 gap-1 text-[11px] text-muted-foreground"
+              type="button"
+              disabled={!targetFile}
+              title={targetFile ? undefined : "Open a file to try the editing demo"}
+              onClick={() => targetFile && review(demoEdit(targetFile.content ?? ""), "Free demo edit")}
+            >
+              <GitCompare className="size-3" />
+              Demo edit
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-7 gap-1 text-[11px] text-muted-foreground"
               onClick={() =>
                 ide.selection
                   ? setSnippet({ file: ide.nodes[ide.selection.fileId]?.name ?? "selection", language: "", code: ide.selection.text })
@@ -396,6 +425,7 @@ function ChatWindow({ id, initialMessages, onMessages }: { id: string; initialMe
           </PromptInputFooter>
         </PromptInput>
       </div>
+      {proposal && <CodeReviewDialog proposal={proposal} onDismiss={() => setProposal(null)} onAccepted={() => { setProposal(null); toast.success("Code changes accepted"); }} />}
     </div>
   );
 }

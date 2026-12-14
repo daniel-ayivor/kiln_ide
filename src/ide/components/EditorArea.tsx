@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 let themesDefined = false;
 let markersHooked = false;
 
-function defineThemes(monaco: Monaco) {
+export function defineThemes(monaco: Monaco) {
   if (themesDefined) return;
   themesDefined = true;
   monaco.editor.defineTheme("kiln-dark", {
