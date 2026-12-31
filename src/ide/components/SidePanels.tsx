@@ -586,9 +586,6 @@ export function ExtensionsPanel() {
       setInstallState(key, "installed");
       toast.success(`Installed extension: ${ext.displayName || ext.name}`);
       ide.log(`Installed extension: ${ext.displayName || ext.name}`, "Extensions");
-
-      // Immediately run the installed extension against workspace files
-      await applyExtensionToWorkspace(key);
     } catch (err: any) {
       setInstallState(key, "idle");
       toast.error(err?.message || `Failed to install ${ext.displayName || ext.name}`);
@@ -620,6 +617,7 @@ export function ExtensionsPanel() {
 
     (window as any).__kilnHandleInstall = handleInstall;
     (window as any).__kilnHandleUninstall = handleUninstall;
+    (window as any).__kilnHandleApply = () => applyExtensionToWorkspace(`${ext.namespace}.${ext.name}`);
 
     if (ide.openFile) {
       ide.openFile(extId);

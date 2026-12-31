@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { VsxExtension } from "./SidePanels";
-import { Download, Star, ShieldCheck, Package, ExternalLink, Loader2, Trash2 } from "lucide-react";
+import { Download, Star, ShieldCheck, Package, ExternalLink, Loader2, Play, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -11,6 +11,7 @@ interface ExtensionDetailViewProps {
   installState?: "idle" | "installing" | "installed";
   onInstall?: (ext: VsxExtension) => void;
   onUninstall?: (ext: VsxExtension) => void;
+  onApply?: (ext: VsxExtension) => Promise<void>;
 }
 
 export function ExtensionDetailView({
@@ -18,8 +19,10 @@ export function ExtensionDetailView({
   installState,
   onInstall,
   onUninstall,
+  onApply,
 }: ExtensionDetailViewProps) {
   const [activeTab, setActiveTab] = useState<"overview" | "metadata">("overview");
+  const [isApplying, setIsApplying] = useState(false);
   const [, setTick] = useState(0);
 
   // Sync persisted installed extensions from Electron main on mount
@@ -76,28 +79,28 @@ export function ExtensionDetailView({
     window.dispatchEvent(new Event("kiln-install-state-changed"));
 
     try {
-      const extApi = (window as any).kilnBridge?.extensions;
-      if (extApi?.install) {
-        await extApi.install({
-          namespace: extension.namespace,
-          name: extension.name,
-          version: extension.version,
-          displayName: extension.displayName,
-          description: extension.description,
-          iconUrl: extension.iconUrl,
-          downloadUrl: (extension as any).files?.download,
-        });
-      }
-
       if (onInstall) {
-        onInstall(extension);
+        await onInstall(extension);
       } else if ((window as any).__kilnHandleInstall) {
-        (window as any).__kilnHandleInstall(extension);
-      }
+        await (window as any).__kilnHandleInstall(extension);
+      } else {
+        const extApi = (window as any).kilnBridge?.extensions;
+        if (extApi?.install) {
+          await extApi.install({
+            namespace: extension.namespace,
+            name: extension.name,
+            version: extension.version,
+            displayName: extension.displayName,
+            description: extension.description,
+            iconUrl: extension.iconUrl,
+            downloadUrl: (extension as any).files?.download,
+          });
+        }
 
-      states[extKey] = "installed";
-      window.dispatchEvent(new Event("kiln-install-state-changed"));
-      toast.success(`Installed ${extension.displayName || extension.name}`);
+        states[extKey] = "installed";
+        window.dispatchEvent(new Event("kiln-install-state-changed"));
+        toast.success(`Installed ${extension.displayName || extension.name}`);
+      }
     } catch (err: any) {
       states[extKey] = "idle";
       window.dispatchEvent(new Event("kiln-install-state-changed"));
@@ -110,22 +113,40 @@ export function ExtensionDetailView({
       (window as any).__kilnInstallStates || {});
 
     try {
-      const extApi = (window as any).kilnBridge?.extensions;
-      if (extApi?.uninstall) {
-        await extApi.uninstall(extKey);
-      }
-
       if (onUninstall) {
-        onUninstall(extension);
+        await onUninstall(extension);
       } else if ((window as any).__kilnHandleUninstall) {
-        (window as any).__kilnHandleUninstall(extension);
-      }
+        await (window as any).__kilnHandleUninstall(extension);
+      } else {
+        const extApi = (window as any).kilnBridge?.extensions;
+        if (extApi?.uninstall) {
+          await extApi.uninstall(extKey);
+        }
 
-      states[extKey] = "idle";
-      window.dispatchEvent(new Event("kiln-install-state-changed"));
-      toast.success(`Uninstalled ${extension.displayName || extension.name}`);
+        states[extKey] = "idle";
+        window.dispatchEvent(new Event("kiln-install-state-changed"));
+        toast.success(`Uninstalled ${extension.displayName || extension.name}`);
+      }
     } catch (err: any) {
       toast.error(err?.message || `Failed to uninstall ${extension.displayName || extension.name}`);
+    }
+  };
+
+  const handleApplyClick = async () => {
+    const apply = onApply ?? (window as any).__kilnHandleApply;
+    if (!apply) {
+      toast.error("Applying extensions is unavailable in this environment.");
+      return;
+    }
+
+    setIsApplying(true);
+    try {
+      await apply(extension);
+      toast.success(`Applied ${extension.displayName || extension.name} to the workspace`);
+    } catch (err: any) {
+      toast.error(err?.message || `Failed to apply ${extension.displayName || extension.name}`);
+    } finally {
+      setIsApplying(false);
     }
   };
 
@@ -178,13 +199,27 @@ export function ExtensionDetailView({
 
           <div className="mt-4 flex gap-3">
             {isInstalled ? (
-              <button
-                onClick={handleUninstallClick}
-                className="flex h-8 items-center gap-2 rounded bg-destructive px-4 text-xs font-medium text-destructive-foreground hover:bg-destructive/90 transition-colors"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                Uninstall
-              </button>
+              <>
+                <button
+                  onClick={handleApplyClick}
+                  disabled={isApplying}
+                  className="flex h-8 items-center gap-2 rounded bg-primary px-4 text-xs font-medium text-primary-foreground hover:bg-primary/90 transition-colors disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {isApplying ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Play className="h-3.5 w-3.5" />
+                  )}
+                  {isApplying ? "Applying..." : "Apply to Workspace"}
+                </button>
+                <button
+                  onClick={handleUninstallClick}
+                  className="flex h-8 items-center gap-2 rounded bg-destructive px-4 text-xs font-medium text-destructive-foreground hover:bg-destructive/90 transition-colors"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Uninstall
+                </button>
+              </>
             ) : (
               <button
                 onClick={handleInstallClick}
